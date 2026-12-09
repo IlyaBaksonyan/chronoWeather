@@ -293,26 +293,37 @@ Item {
         onTriggered: clock.refresh()
     }
 
-    RowLayout {
+    readonly property bool isVertical: Boolean(bar.vertical)
+
+    GridLayout {
         id: mainRow
         anchors.centerIn: parent
-        spacing: 28
+        columns: clock.isVertical ? 1 : 2
+        columnSpacing: 28
+        rowSpacing: 8
 
         Column {
+            Layout.alignment: clock.isVertical ? Qt.AlignHCenter : Qt.AlignVCenter
             spacing: 1
 
             Text {
-                anchors.left: parent.left
-                text: Qt.formatTime(clock.now, clock.use24Hour ? "HH:mm:ss" : "hh:mm:ss AP")
+                anchors.horizontalCenter: clock.isVertical ? parent.horizontalCenter : undefined
+                anchors.left: clock.isVertical ? undefined : parent.left
+                text: clock.isVertical
+                    ? Qt.formatTime(clock.now, clock.use24Hour ? "HH:mm" : "hh:mm")
+                    : Qt.formatTime(clock.now, clock.use24Hour ? "HH:mm:ss" : "hh:mm:ss AP")
                 color: clock.accentColor
                 font.family: clock.timeFont.family
-                font.pixelSize: clock.timeFont.pixelSize
+                font.pixelSize: clock.isVertical ? 15 : clock.timeFont.pixelSize
                 font.weight: clock.timeFont.weight
             }
 
             Text {
-                anchors.left: parent.left
-                text: Qt.locale("en_US").toString(clock.now, "dddd, MMMM dd")
+                anchors.horizontalCenter: clock.isVertical ? parent.horizontalCenter : undefined
+                anchors.left: clock.isVertical ? undefined : parent.left
+                text: clock.isVertical
+                    ? Qt.locale("en_US").toString(clock.now, "MMM dd")
+                    : Qt.locale("en_US").toString(clock.now, "dddd, MMMM dd")
                 color: clock.textColor
                 font.family: clock.dateFont.family
                 font.pixelSize: clock.dateFont.pixelSize
@@ -320,27 +331,33 @@ Item {
             }
         }
 
-        RowLayout {
-            spacing: 8
+        GridLayout {
+            Layout.alignment: clock.isVertical ? Qt.AlignHCenter : Qt.AlignVCenter
+            columns: clock.isVertical ? 1 : 2
+            columnSpacing: 8
+            rowSpacing: 2
             visible: Boolean(clock.values && clock.values.temp !== undefined)
 
             Text {
+                Layout.alignment: Qt.AlignHCenter
                 text: clock.glyph(clock.values.condition ?? "")
                 color: clock.weatherColor
                 font.family: clock.theme.bar.iconFont.family
-                font.pixelSize: 20
+                font.pixelSize: clock.isVertical ? 18 : 20
             }
 
             Text {
+                Layout.alignment: Qt.AlignHCenter
                 text: clock.values.temp ?? ""
                 color: clock.weatherColor
                 font.family: clock.weatherFont.family
-                font.pixelSize: clock.weatherFont.pixelSize
+                font.pixelSize: clock.isVertical ? 13 : clock.weatherFont.pixelSize
                 font.weight: clock.weatherFont.weight
             }
         }
     }
 }
+
 
 
 
