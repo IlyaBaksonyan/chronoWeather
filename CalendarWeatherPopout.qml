@@ -52,6 +52,37 @@ Item {
 
         readonly property var activeHourSlot: (selectedHourIndex >= 0 && selectedHourIndex < hourlyList.length) ? hourlyList[selectedHourIndex] : null
     readonly property var activeDayObj: useCustomDate ? forecast.customDayData : ((selectedDayIndex > 0 && selectedDayIndex < daysList.length) ? daysList[selectedDayIndex] : null)
+    readonly property var dayStats: {
+        if (activeDayObj && activeDayObj.avgWind !== undefined) return activeDayObj
+        const d = activeDayObj
+        const hrs = (forecast.hours && !useCustomDate && selectedDayIndex < forecast.hours.length)
+            ? (forecast.hours[selectedDayIndex] ?? [])
+            : (hourlyList ?? [])
+        const windU = root.validUnits === "imperial" ? " mph" : " km/h"
+
+        let sumW = 0, cntW = 0, sumH = 0, cntH = 0, sumF = 0, cntF = 0, maxR = -1
+        for (let i = 0; i < hrs.length; i++) {
+            const h = hrs[i]
+            if (Number.isFinite(h.windSpeed)) { sumW += h.windSpeed; cntW++ }
+            if (Number.isFinite(h.humidity)) { sumH += h.humidity; cntH++ }
+            if (Number.isFinite(h.feelsLike)) { sumF += h.feelsLike; cntF++ }
+            else if (Number.isFinite(h.temperature)) { sumF += h.temperature; cntF++ }
+            if (Number.isFinite(h.precipitationChance)) maxR = Math.max(maxR, h.precipitationChance)
+        }
+
+        const wVal = (d && Number.isFinite(d.windSpeed))
+            ? ((Math.round(d.windSpeed * 10) / 10) + windU)
+            : (cntW > 0 ? ((Math.round((sumW / cntW) * 10) / 10) + windU) : "--")
+        const hVal = cntH > 0 ? (Math.round(sumH / cntH) + "%") : "--"
+        const rVal = (d && Number.isFinite(d.precipitationChance))
+            ? (Math.round(d.precipitationChance) + "%")
+            : (maxR >= 0 ? (Math.round(maxR) + "%") : "--")
+        const fVal = (d && Number.isFinite(d.feelsLikeHigh))
+            ? ((Math.round(d.feelsLikeHigh * 10) / 10) + root.tempUnit)
+            : (cntF > 0 ? ((Math.round((sumF / cntF) * 10) / 10) + root.tempUnit) : "--")
+
+        return { avgWind: wVal, avgHumid: hVal, rainChance: rVal, avgFeels: fVal }
+    }
 
     property real introProgress: 0.0
     property real dayFade: 1.0
@@ -721,10 +752,10 @@ Item {
             Layout.fillWidth: true; columns: 2; rowSpacing: 8; columnSpacing: 8
             Repeater {
                                 model: [
-                    { icon: "air", label: "Wind", val: !root.hasData ? "--" : (root.activeHourSlot ? (root.activeHourSlot.wind ?? "--") : (root.activeDayObj ? (root.activeDayObj.avgWind ?? "--") : (root.v.wind ?? "--"))) },
-                    { icon: "water_drop", label: "Humid", val: !root.hasData ? "--" : (root.activeHourSlot ? (root.activeHourSlot.humidity ?? "--") : (root.activeDayObj ? (root.activeDayObj.avgHumid ?? "--") : (root.v.humidity ?? "--"))) },
-                    { icon: "rainy", label: "Rain", val: !root.hasData ? "--" : (root.activeHourSlot ? (root.activeHourSlot.rainChance ?? "--") : (root.activeDayObj ? (root.activeDayObj.rainChance ?? "--") : (root.v.precipitation_probability ?? "--"))) },
-                    { icon: "thermostat", label: "Feels", val: !root.hasData ? "--" : (root.activeHourSlot ? (root.activeHourSlot.feelslike ?? "--") : (root.activeDayObj ? (root.activeDayObj.avgFeels ?? "--") : (root.v.feelslike ?? root.v.temp ?? "--"))) }
+                    { icon: "air", label: "Wind", val: !root.hasData ? "--" : (root.activeHourSlot ? (root.activeHourSlot.wind ?? (Number.isFinite(root.activeHourSlot.windSpeed) ? (Math.round(root.activeHourSlot.windSpeed * 10) / 10) + (root.validUnits === "imperial" ? " mph" : " km/h") : "--")) : (root.dayStats ? (root.dayStats.avgWind ?? "--") : (root.v.wind ?? "--"))) },
+                    { icon: "water_drop", label: "Humid", val: !root.hasData ? "--" : (root.activeHourSlot ? (typeof root.activeHourSlot.humidity === "string" ? root.activeHourSlot.humidity : (Number.isFinite(root.activeHourSlot.humidity) ? Math.round(root.activeHourSlot.humidity) + "%" : "--")) : (root.dayStats ? (root.dayStats.avgHumid ?? "--") : (root.v.humidity ?? "--"))) },
+                    { icon: "rainy", label: "Rain", val: !root.hasData ? "--" : (root.activeHourSlot ? (root.activeHourSlot.rainChanceStr ?? (Number.isFinite(root.activeHourSlot.precipitationChance) ? Math.round(root.activeHourSlot.precipitationChance) + "%" : (Number.isFinite(root.activeHourSlot.rainChance) ? root.activeHourSlot.rainChance + "%" : "--"))) : (root.dayStats ? (root.dayStats.rainChance ?? "--") : (root.v.precipitation_probability ?? "--"))) },
+                    { icon: "thermostat", label: "Feels", val: !root.hasData ? "--" : (root.activeHourSlot ? (root.activeHourSlot.feelslike ?? (Number.isFinite(root.activeHourSlot.feelsLike) ? (Math.round(root.activeHourSlot.feelsLike * 10) / 10) + root.tempUnit : "--")) : (root.dayStats ? (root.dayStats.avgFeels ?? "--") : (root.v.feelslike ?? root.v.temp ?? "--"))) }
                 ]
                 delegate: Rectangle {
                     required property var modelData
@@ -922,6 +953,8 @@ Item {
         Item { Layout.fillHeight: true }
     }
 }
+
+
 
 
 
