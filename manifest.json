@@ -1,0 +1,8 @@
+{
+  "id": "ilyabaksonyan.chronoweather",
+  "type": "widget",
+  "title": "ChronoWeather",
+  "description": "A clock and local weather forecast with a configurable calendar-style popout.",
+  "version": 1,
+  "released": "2024-01-01"
+}
